@@ -5,8 +5,8 @@ import { AppContext } from '../contexts/AppContext.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 
-const Dashboard = () => {
-  const { data } = useContext(AppContext);
+const Dashboard = ({ onOpenClients, onNewClient }) => {
+  const { data, clientsLoading, clientsError } = useContext(AppContext);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 
@@ -25,11 +25,11 @@ const Dashboard = () => {
             <div className="p-2 bg-[#F8F7F4] rounded-lg group-hover:bg-[#547C68]/10 transition-colors">
               <Users size={20} className="text-[#547C68]" />
             </div>
-            <span className="text-xs font-medium text-[#547C68] bg-[#547C68]/10 px-2 py-1 rounded-full">+3 este mês</span>
+            <button type="button" onClick={onOpenClients} className="text-xs font-medium text-[#547C68] bg-[#547C68]/10 px-2 py-1 rounded-full">{clientsLoading ? 'Carregando…' : clientsError ? 'Indisponível' : `${data.clientes.filter(client => client.status !== 'Arquivado').length} ativos`}</button>
           </div>
           <div>
             <h3 className="text-[#737373] text-sm font-medium mb-1">Clientes Cadastrados</h3>
-            <p className="text-3xl font-semibold text-[#171717]">{data.clientes.length}</p>
+            <p className="text-3xl font-semibold text-[#171717]">{clientsLoading || clientsError ? '—' : data.clientes.length}</p>
           </div>
         </Card>
 
@@ -160,7 +160,7 @@ const Dashboard = () => {
               { label: 'Novo Judicial', icon: Scale, color: 'text-[#B95C59]', bg: 'bg-[#B95C59]/10' },
               { label: 'Nova Homologação', icon: Briefcase, color: 'text-[#242424]', bg: 'bg-[#242424]/10' },
             ].map((action, idx) => (
-              <button key={idx} className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl border border-[#E8E7E3] hover:border-transparent hover:shadow-md transition-all bg-white group">
+              <button key={idx} onClick={idx === 0 ? onNewClient : undefined} className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl border border-[#E8E7E3] hover:border-transparent hover:shadow-md transition-all bg-white group">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center ${action.bg} group-hover:scale-110 transition-transform`}>
                   <action.icon size={24} className={action.color} />
                 </div>

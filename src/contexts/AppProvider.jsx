@@ -1,8 +1,32 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppContext } from './AppContext.js';
 import mockData from '../data/mockData.js';
+import { clientService } from '../modules/clientes/clientService.js';
+import { clientEvolution } from '../modules/clientes/clientModel.js';
 
 export default function AppProvider({ children }) {
   const [data, setData] = useState(mockData);
-  return <AppContext.Provider value={{ data, setData }}>{children}</AppContext.Provider>;
+  const [clients, setClients] = useState([]);
+  const [clientsLoading, setClientsLoading] = useState(true);
+  const [clientsError, setClientsError] = useState('');
+  const reloadClients = useCallback(async () => {
+    setClientsLoading(true);
+    try { const result = await Promise.resolve().then(() => clientService.list()); setClients(result); setClientsError(''); }
+    catch (error) { setClientsError(error.message); }
+    finally { setClientsLoading(false); }
+  }, []);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => clientService.list()).then(result => {
+      if (active) { setClients(result); setClientsError(''); setClientsLoading(false); }
+    }).catch(error => { if (active) { setClientsError(error.message); setClientsLoading(false); } });
+    const sync = event => { if (event.key === 'auvel.clientes.demo.v1' || event.key === null) reloadClients(); };
+    window.addEventListener('storage', sync);
+    return () => { active = false; window.removeEventListener('storage', sync); };
+  }, [reloadClients]);
+  const saveClient = (values, actor, clientId) => setClients(clientService.save(values, actor, clientId));
+  const changeClientStatus = (clientId, status, actor) => setClients(clientService.changeStatus(clientId, status, actor));
+  const advanceClient = (clientId, stage, actor) => setClients(clientService.advance(clientId, stage, actor));
+  const dashboardData = useMemo(() => ({ ...data, clientes:clients, evolucaoClientes:clientEvolution(clients) }), [data,clients]);
+  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient }}>{children}</AppContext.Provider>;
 }

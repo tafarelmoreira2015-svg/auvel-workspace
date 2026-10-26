@@ -1,5 +1,4 @@
-import Button from '../ui/Button.jsx';
-import { Search, Bell, Plus } from 'lucide-react';
+import { Search, Bell } from 'lucide-react';
 
 const Header = () => {
   return (
@@ -17,9 +16,6 @@ const Header = () => {
           <Bell size={20} />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#B78A48] rounded-full border border-white"></span>
         </button>
-        <Button icon={Plus} variant="primary" className="rounded-full shadow-sm shadow-[#547C68]/20">
-          Novo
-        </Button>
       </div>
     </header>
   );
