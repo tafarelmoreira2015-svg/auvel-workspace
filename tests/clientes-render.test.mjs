@@ -7,7 +7,7 @@ import { createDemoClients } from '../src/data/demoClients.js';
 import { clientEvolution } from '../src/modules/clientes/clientModel.js';
 
 test('renderização sem navegador: listagem, estados, indicadores e telas preservadas', { timeout:180000 }, async () => {
-  const server = await createServer({ server:{middlewareMode:true},appType:'custom' });
+  const server = await createServer({ server:{middlewareMode:true,hmr:false,ws:false},appType:'custom' });
   try {
     const {default:Clients} = await server.ssrLoadModule('/src/modules/clientes/ClientsPage.jsx');
     const {default:Dashboard} = await server.ssrLoadModule('/src/pages/Dashboard.jsx');

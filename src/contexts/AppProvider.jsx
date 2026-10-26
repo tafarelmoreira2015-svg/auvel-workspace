@@ -3,8 +3,10 @@ import { AppContext } from './AppContext.js';
 import mockData from '../data/mockData.js';
 import { clientService } from '../modules/clientes/clientService.js';
 import { clientEvolution } from '../modules/clientes/clientModel.js';
+import useProcedures from './useProcedures.js';
 
 export default function AppProvider({ children }) {
+  const procedureState = useProcedures();
   const [data, setData] = useState(mockData);
   const [clients, setClients] = useState([]);
   const [clientsLoading, setClientsLoading] = useState(true);
@@ -27,6 +29,6 @@ export default function AppProvider({ children }) {
   const saveClient = (values, actor, clientId) => setClients(clientService.save(values, actor, clientId));
   const changeClientStatus = (clientId, status, actor) => setClients(clientService.changeStatus(clientId, status, actor));
   const advanceClient = (clientId, stage, actor) => setClients(clientService.advance(clientId, stage, actor));
-  const dashboardData = useMemo(() => ({ ...data, clientes:clients, evolucaoClientes:clientEvolution(clients) }), [data,clients]);
-  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient }}>{children}</AppContext.Provider>;
+  const dashboardData = useMemo(() => ({ ...data, clientes:clients, extrajudicial:procedureState.procedures, evolucaoClientes:clientEvolution(clients) }), [data,clients,procedureState.procedures]);
+  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient, ...procedureState }}>{children}</AppContext.Provider>;
 }

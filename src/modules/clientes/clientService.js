@@ -1,8 +1,8 @@
 import { createDemoClients } from '../../data/demoClients.js';
 import { digits, emptyClient, FIELD_LABELS, STAGES, validateClient } from './clientModel.js';
+import { createDemoStorage, DEMO_STORAGE_KEY, DemoError } from '../../services/demoStorage.js';
 
-export const STORAGE_KEY = 'auvel.clientes.demo.v1';
-const VERSION = 1;
+export const STORAGE_KEY = DEMO_STORAGE_KEY;
 const id = () => globalThis.crypto.randomUUID();
 const event = (descricao, autor) => ({ id: id(), data: new Date().toISOString(), descricao, autor });
 function isStoredClient(client) {
@@ -13,26 +13,14 @@ function isStoredClient(client) {
     && Array.isArray(client.historico) && client.historico.every(entry => entry && typeof entry.id === 'string' && typeof entry.descricao === 'string' && typeof entry.autor === 'string' && Number.isFinite(Date.parse(entry.data)))
     && client.seguros.every(item => typeof item.id === 'string');
 }
-export class ClientError extends Error {
-  constructor(message, fields = {}) { super(message); this.name = 'ClientError'; this.fields = fields; }
-}
+export class ClientError extends DemoError {}
 export function createClientService(getStorage = () => window.localStorage) {
+  const storage = createDemoStorage(getStorage);
   function read() {
-    let raw;
-    try { raw = getStorage().getItem(STORAGE_KEY); } catch { throw new ClientError('O armazenamento local está bloqueado. Libere o acesso no navegador e tente novamente.'); }
-    if (raw === null) {
-      const initial = createDemoClients();
-      write(initial);
-      return initial;
-    }
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed.version !== VERSION || !Array.isArray(parsed.clients) || parsed.clients.some(client => !isStoredClient(client)) || new Set(parsed.clients.map(client => client.id)).size !== parsed.clients.length || new Set(parsed.clients.map(client => digits(client.documento))).size !== parsed.clients.length) throw new Error();
-      return parsed.clients;
-    } catch { throw new ClientError('Os dados locais estão em formato inválido ou incompatível. Nenhum registro foi sobrescrito. Verifique o armazenamento deste navegador.'); }
+    return storage.collection('clients', clients => clients.every(isStoredClient) && new Set(clients.map(client => client.id)).size === clients.length && new Set(clients.map(client => digits(client.documento))).size === clients.length, createDemoClients);
   }
   function write(clients) {
-    try { getStorage().setItem(STORAGE_KEY, JSON.stringify({ version: VERSION, clients })); } catch { throw new ClientError('Não foi possível salvar no navegador. Verifique a permissão e o espaço de armazenamento; as alterações não foram gravadas.'); }
+    storage.save('clients',clients);
   }
   function save(values, actor = 'Administrador', clientId) {
     const errors = validateClient(values);
