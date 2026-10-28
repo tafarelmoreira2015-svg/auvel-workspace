@@ -7,6 +7,7 @@ import FloatingWindow from './FloatingWindow.jsx';
 import { dateLabel, documentMask, moneyLabel, phoneMask, cepMask } from '../clientModel.js';
 import ClientProcedures from './ClientProcedures.jsx';
 import ClientCases from './ClientCases.jsx';
+import ClientHomologations from './ClientHomologations.jsx';
 
 const tabs = ['Visão geral','Dados pessoais','Contratos','Histórico','Extrajudicial','Judicial','Homologação'];
 const personal = [['nome','Nome do titular'],['contratante','Nome do contratante'],['documento','CPF/CNPJ',documentMask],['rg','RG'],['nascimento','Nascimento',dateLabel],['telefone','Telefone',phoneMask],['email','E-mail'],['cep','CEP',cepMask],['endereco','Endereço'],['numero','Número'],['complemento','Complemento'],['bairro','Bairro'],['cidade','Cidade'],['estado','Estado']];
@@ -15,7 +16,7 @@ const transitions = { Administrativo:['Extrajudicial'], Extrajudicial:['Encaminh
 function Facts({ fields, client }) {
   return <dl className="client-facts">{fields.map(([key,label,format]) => <div key={key}><dt>{label}</dt><dd>{client[key] !== '' && client[key] != null ? format ? format(client[key]) : client[key] : 'Não informado'}</dd></div>)}</dl>;
 }
-export default function ClientDetails({ client, onClose, onEdit, onNotice, onOpenProcedure, onOpenCase }) {
+export default function ClientDetails({ client, onClose, onEdit, onNotice, onOpenProcedure, onOpenCase, onOpenHomologation }) {
   const [tab, setTab] = useState('Visão geral');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null);
@@ -42,7 +43,7 @@ export default function ClientDetails({ client, onClose, onEdit, onNotice, onOpe
       {tab === 'Histórico' && <ol className="client-timeline">{[...client.historico].reverse().map(entry => <li key={entry.id}><p className="text-sm font-medium break-words">{entry.descricao}</p><p className="text-xs text-[#737373] mt-2">{new Date(entry.data).toLocaleString('pt-BR')} · {entry.autor}</p></li>)}</ol>}
       {tab === 'Extrajudicial' && <ClientProcedures clientId={client.id} onOpenProcedure={onOpenProcedure} />}
       {tab === 'Judicial' && <ClientCases clientId={client.id} onOpenCase={onOpenCase} />}
-      {['Homologação'].includes(tab) && <div className="client-future"><span className="client-badge">Integração futura</span><h4 className="text-xl font-semibold mt-5">{tab}</h4><p className="text-sm text-[#737373] mt-3 max-w-md mx-auto">Esta seção está preparada para a próxima fase. Não há registros de {tab.toLowerCase()} vinculados a este cadastro.</p><p className="text-xs text-[#737373] mt-4">Etapa administrativa atual: {client.etapa}</p></div>}
+      {tab === 'Homologação' && <ClientHomologations clientId={client.id} onOpenHomologation={onOpenHomologation} />}
     </div>
   </FloatingWindow>;
 }

@@ -6,10 +6,12 @@ import { clientEvolution } from '../modules/clientes/clientModel.js';
 import useProcedures from './useProcedures.js';
 import useJudicialCases from './useJudicialCases.js';
 import { judicialService } from '../modules/judicial/judicialService.js';
+import useHomologations from './useHomologations.js';
 
 export default function AppProvider({ children }) {
   const procedureState = useProcedures();
   const judicialState = useJudicialCases();
+  const homologationState = useHomologations();
   const [data, setData] = useState(mockData);
   const [clients, setClients] = useState([]);
   const [clientsLoading, setClientsLoading] = useState(true);
@@ -37,6 +39,6 @@ export default function AppProvider({ children }) {
     judicialState.replaceCases(result.cases);procedureState.replaceProcedures(result.procedures);
     return result.caseId;
   };
-  const dashboardData = useMemo(() => ({ ...data, clientes:clients, extrajudicial:procedureState.procedures, judicial:judicialState.cases, evolucaoClientes:clientEvolution(clients) }), [data,clients,procedureState.procedures,judicialState.cases]);
-  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient, ...procedureState, ...judicialState, forwardProcedure }}>{children}</AppContext.Provider>;
+  const dashboardData = useMemo(() => ({ ...data, clientes:clients, extrajudicial:procedureState.procedures, judicial:judicialState.cases, homologacao:homologationState.homologations, evolucaoClientes:clientEvolution(clients) }), [data,clients,procedureState.procedures,judicialState.cases,homologationState.homologations]);
+  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient, ...procedureState, ...judicialState, ...homologationState, forwardProcedure }}>{children}</AppContext.Provider>;
 }
