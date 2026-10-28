@@ -21,7 +21,7 @@ Abra `http://127.0.0.1:5173/`, entre pelo login demonstrativo e selecione **Extr
 - `src/data/demoProcedures.js`: procedimentos fictícios iniciais vinculados aos clientes já cadastrados.
 - `src/contexts/useProcedures.js`: estado compartilhado no `AppProvider` e sincronização entre abas.
 - `src/modules/extrajudicial/ExtrajudicialPage.jsx`: tela principal carregada sob demanda.
-- `src/modules/extrajudicial/components/`: formulário, ficha, registros, Kanban e tabela.
+- `src/modules/extrajudicial/components/`: formulário, ficha, registros e tabela.
 - `src/modules/clientes/components/ClientProcedures.jsx`: procedimentos relacionados na ficha do cliente.
 - `src/styles/extrajudicial.css`: estilos complementares restritos ao módulo.
 
@@ -35,7 +35,7 @@ Os serviços leem a base atual antes de salvar. Uma revisão identifica ediçõe
 
 ## Operação
 
-O Kanban tem oito etapas e aceita movimentação pelo seletor acessível de etapa ou arrastar e soltar nativo em navegadores compatíveis. Cada coluna carrega inicialmente até oito cartões, com opção de carregar mais. A tabela oferece ordenação, filtros e paginação. A pesquisa é aplicada após 300 ms sem digitação. As prioridades e etapas respeitam sua ordem operacional na ordenação.
+A listagem de procedimentos utiliza uma única tabela, seguindo os componentes e estilos da Gestão de Clientes, com pesquisa, filtros, ordenação e paginação. As colunas são identificador, nome do cliente, instituição financeira, serviço, etapa atual, responsável, prioridade, prazo interno, última atualização e ações. A pesquisa é aplicada após 300 ms sem digitação. As prioridades e etapas respeitam sua ordem operacional na ordenação. A etapa pode ser alterada pelo seletor da ficha individual, com registro no histórico. O quadro e o seletor de visualizações foram removidos; os registros e regras administrativas foram preservados.
 
 Os prazos são datas de calendário, sem cálculos por diferença de horas. São classificados como vencidos, próximos (de zero até três dias), futuros ou sem prazo; os concluídos são identificados separadamente. A classificação é atualizada na tela ao mudar o dia. Datas aparecem de forma explícita, sem substituir prazos reais por textos fixos. Próxima ação, prazo, responsável e ID ficam disponíveis para integração futura com Agenda, que não foi implementada.
 
@@ -49,14 +49,14 @@ O estado do cliente da Fase 2 é preservado. Alterar sua etapa administrativa n�
 
 ## Revisão no navegador
 
-Os testes automatizados verificam os serviços com armazenamento simulado e a renderização React sem navegador. Não representam testes de clique, arrastar e soltar, posicionamento da janela ou aparência final. O navegador automatizado não estava disponível nesta sessão.
+Os testes automatizados verificam os serviços com armazenamento simulado e a renderização React sem navegador. Não representam testes de clique, posicionamento da janela ou aparência final. O navegador automatizado não estava disponível nesta sessão.
 
 Roteiro pendente de revisão visual e interativa:
 
-1. Abrir Extrajudicial e conferir indicadores, etapas, cores e cartões.
+1. Abrir Extrajudicial e conferir indicadores, colunas, cores e linhas da tabela.
 2. Criar procedimento selecionando cliente existente e conferir preenchimento contratual; corrigir informações e salvar.
-3. Editar, pesquisar, combinar filtros, ordenar, paginar e alternar entre tabela e Kanban.
-4. Mover pelo seletor e por arrastar e soltar; conferir as entradas no histórico.
+3. Editar, pesquisar, combinar filtros, ordenar e paginar a lista de procedimentos.
+4. Alterar a etapa pelo seletor da ficha individual e conferir as entradas no histórico.
 5. Registrar duas movimentações; conferir linha do tempo, próxima ação e prazo.
 6. Adicionar, concluir e reabrir uma pendência; conferir indicadores e histórico.
 7. Preparar encaminhamento ao Judicial com motivo; confirmar que não surgiu processo judicial.

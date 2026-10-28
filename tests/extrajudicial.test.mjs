@@ -54,7 +54,7 @@ test('vínculos inválidos, campos vazios, datas e clientes arquivados são vali
   assert.throws(()=>service.save(input,'Teste'),/Reative/);
   assert.equal(service.list().filter(item=>item.clienteId===input.clienteId).length,0);
 });
-test('mudanças por seletor/kanban, reabertura e encerramento registram histórico',()=>{
+test('mudanças de etapa por seletor, reabertura e encerramento registram histórico',()=>{
   const {service,values}=fixture();let item=service.save(values(),'Teste')[0];
   for(const stage of STAGES.slice(1)) {item=service.move(item.id,stage,'Teste',item.revision).find(entry=>entry.id===item.id);assert.equal(item.etapa,stage);}
   assert.equal(item.historico.length,8);assert.equal(item.encerramento,today());

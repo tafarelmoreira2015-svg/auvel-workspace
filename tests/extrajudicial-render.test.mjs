@@ -7,7 +7,7 @@ import { createClientService } from '../src/modules/clientes/clientService.js';
 import { createProcedureService } from '../src/modules/extrajudicial/procedureService.js';
 import { queryProcedures } from '../src/modules/extrajudicial/procedureModel.js';
 
-test('renderização extrajudicial: Kanban, tabela paginada, vínculos, estados e Dashboard', {timeout:180000}, async()=>{
+test('renderização extrajudicial: lista única paginada, vínculos, estados e Dashboard', {timeout:180000}, async()=>{
   const server=await createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});
   try {
     const {default:Page}=await server.ssrLoadModule('/src/modules/extrajudicial/ExtrajudicialPage.jsx');
@@ -24,12 +24,26 @@ test('renderização extrajudicial: Kanban, tabela paginada, vínculos, estados 
     const procedures=service.list(),clients=clientService.list();
     const context={clients,procedures,proceduresLoading:false,proceduresError:'',clientsLoading:false,clientsError:'',data:{...mock,clientes:clients,extrajudicial:procedures}};
     const render=(component,props={},values=context)=>renderToStaticMarkup(React.createElement(AuthContext.Provider,{value:{user:{nome:'Operador fictício'}}},React.createElement(AppContext.Provider,{value:values},React.createElement(component,props))));
-    let html=render(Page);assert.ok(html.includes('Gestão e acompanhamento dos procedimentos administrativos.'));assert.ok(html.includes('Novo procedimento'));assert.ok(html.includes('Esteira de procedimentos'));assert.ok(html.includes(clients[0].nome));assert.ok(html.includes('Preparação para judicialização'));
+    const storedBeforeRender=storage.getItem('auvel.clientes.demo.v1');
+    let html=render(Page);assert.ok(html.includes('Gestão e acompanhamento dos procedimentos administrativos.'));assert.ok(html.includes('Novo procedimento'));assert.ok(html.includes('Tabela extrajudicial'));assert.ok(html.includes(clients[0].nome));assert.ok(html.includes('Preparação para judicialização'));
+    assert.ok(!html.includes('Kanban'));assert.ok(!html.includes('ext-view-switch'));assert.ok(!html.includes('draggable'));
+    assert.equal((html.match(/<tr>/g)||[]).length,11);
+    assert.equal((html.match(/<th scope="col"/g)||[]).length,10);
+    for(const label of ['Identificador','Nome do cliente','Instituição financeira','Serviço','Etapa atual','Responsável','Prioridade','Prazo interno','Última atualização','Pasta'])assert.ok(html.includes(label),label);
+    assert.ok(!html.includes('>Ações</th>'));
+    assert.equal((html.match(/title="Abrir pasta do procedimento"/g)||[]).length,10);
+    assert.equal((html.match(/class="lucide lucide-folder-open/g)||[]).length,10);
+    assert.ok(html.includes(`aria-label="Abrir pasta do procedimento ${procedures[0].id}"`));
+    assert.ok(!html.includes('aria-label="Consultar '));assert.ok(!html.includes('aria-label="Editar '));
+    assert.ok(!html.includes('Data de abertura'));
+    assert.ok(html.includes('1–10 de 12 procedimentos'));
     assert.ok(render(Page,{}, {...context,proceduresLoading:true}).includes('Carregando procedimentos'));
     assert.ok(render(Page,{}, {...context,proceduresError:'Falha demonstrativa'}).includes('Tentar novamente'));
     assert.ok(render(Page,{}, {...context,procedures:[]}).includes('Nenhum procedimento encontrado'));
     const sort={key:'id',direction:1};const items=queryProcedures(procedures,clients,{search:''},sort);
-    html=render(ProcedureTable,{items,sort,page:1,pageSize:5});assert.equal((html.match(/<tr>/g)||[]).length,6);assert.ok(html.includes('1–5 de 12 procedimentos'));assert.ok(html.includes('Última movimentação'));
+    html=render(ProcedureTable,{items,sort,page:1,pageSize:5});assert.equal((html.match(/<tr>/g)||[]).length,6);assert.ok(html.includes('1–5 de 12 procedimentos'));assert.ok(html.includes('Última atualização'));
+    html=render(ProcedureTable,{items,sort,page:3,pageSize:5});assert.equal((html.match(/<tr>/g)||[]).length,3);assert.ok(html.includes('11–12 de 12 procedimentos'));assert.ok(html.includes(items[10].id));assert.ok(!html.includes(items[0].id));
+    assert.equal(storage.getItem('auvel.clientes.demo.v1'),storedBeforeRender);
     html=render(Linked,{clientId:clients[0].id});assert.ok(html.includes(procedures[0].id));assert.ok(!html.includes(procedures[1].id));
     assert.ok(render(Linked,{clientId:'inexistente'}).includes('Nenhum procedimento extrajudicial vinculado'));
     assert.ok(render(RecordForm,{kind:'movement',procedure:procedures[0]}).includes('Tipo de movimentação'));
