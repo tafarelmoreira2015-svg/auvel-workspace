@@ -11,7 +11,7 @@ import '../../styles/clientes.css';
 
 const initialFilters = { search:'',banco:'',responsavel:'',documento:'',id:'',status:'' };
 const columns = [['nome','Nome titular'],['contratante','Nome contratante'],['documento','CPF/CNPJ'],['telefone','Telefone'],['banco','Banco'],['servico','Serviço contratado'],['responsavel','Responsável'],['status','Situação'],['createdAt','Data de cadastro']];
-export default function ClientsPage({ initialCreate = false, initialClientId, onOpenProcedure, onUnsavedChange }) {
+export default function ClientsPage({ initialCreate = false, initialClientId, onOpenProcedure, onOpenCase, onUnsavedChange }) {
   const { clients, clientsLoading, clientsError, reloadClients } = useContext(AppContext);
   const [filters, setFilters] = useState(initialFilters);
   const [debounced, setDebounced] = useState(initialFilters);
@@ -44,6 +44,6 @@ export default function ClientsPage({ initialCreate = false, initialClientId, on
         <footer className="client-pagination"><span className="text-xs text-[#737373]">{(result.page-1)*pageSize+1}–{Math.min(result.page*pageSize,result.total)} de {result.total} registros</span><div className="flex items-center gap-3"><label className="text-xs text-[#737373] flex items-center gap-2">Por página<select aria-label="Registros por página" className="rounded-lg border border-[#E8E7E3] p-2 bg-white" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); }}>{[5,10,20].map(size => <option key={size}>{size}</option>)}</select></label><button type="button" className="client-icon" aria-label="Página anterior" disabled={result.page <= 1} onClick={() => setPage(result.page-1)}><ChevronLeft size={18} /></button><span className="text-xs">{result.page} / {result.pages}</span><button type="button" className="client-icon" aria-label="Próxima página" disabled={result.page >= result.pages} onClick={() => setPage(result.page+1)}><ChevronRight size={18} /></button></div></footer>
       </>}
     </Card>
-    {windowState?.mode === 'create' || windowState?.mode === 'edit' && selected ? <ClientForm key={selected?.id ?? 'new'} client={selected} onUnsavedChange={onUnsavedChange} onClose={() => setWindowState(null)} onSaved={message => { setNotice(message); setWindowState(null); }} /> : windowState?.mode === 'view' && selected ? <ClientDetails client={selected} onClose={() => setWindowState(null)} onEdit={() => setWindowState({ mode:'edit',id:selected.id })} onNotice={setNotice} onOpenProcedure={onOpenProcedure} /> : null}
+    {windowState?.mode === 'create' || windowState?.mode === 'edit' && selected ? <ClientForm key={selected?.id ?? 'new'} client={selected} onUnsavedChange={onUnsavedChange} onClose={() => setWindowState(null)} onSaved={message => { setNotice(message); setWindowState(null); }} /> : windowState?.mode === 'view' && selected ? <ClientDetails client={selected} onClose={() => setWindowState(null)} onEdit={() => setWindowState({ mode:'edit',id:selected.id })} onNotice={setNotice} onOpenProcedure={onOpenProcedure} onOpenCase={onOpenCase} /> : null}
   </div>;
 }

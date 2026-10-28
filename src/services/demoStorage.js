@@ -17,12 +17,20 @@ export function createDemoStorage(getStorage = () => window.localStorage) {
   function collection(name, validate, seed) {
     const base = load();
     if (!(name in base)) { const values = seed(); save(name,values); return values; }
-    if (!Array.isArray(base[name]) || !validate(base[name])) throw new DemoError('Os dados locais estão em formato inválido ou incompatível. Nenhum registro foi sobrescrito. Verifique o armazenamento deste navegador.');
+    let valid;
+    try { valid=Array.isArray(base[name])&&validate(base[name]); } catch { valid=false; }
+    if (!valid) throw new DemoError('Os dados locais estão em formato inválido ou incompatível. Nenhum registro foi sobrescrito. Verifique o armazenamento deste navegador.');
     return base[name];
   }
   function save(name, values) {
-    const base = load();
-    try { getStorage().setItem(DEMO_STORAGE_KEY, JSON.stringify({ ...base,[name]:values })); } catch { throw new DemoError('Não foi possível salvar no navegador. Verifique a permissão e o espaço de armazenamento; as alterações não foram gravadas.'); }
+    update(base => ({ ...base,[name]:values }));
   }
-  return { collection,save };
+  function update(change) {
+    const base = load();
+    const next = change(base);
+    if (next === base) return base;
+    try { getStorage().setItem(DEMO_STORAGE_KEY, JSON.stringify(next)); } catch { throw new DemoError('Não foi possível salvar no navegador. Verifique a permissão e o espaço de armazenamento; as alterações não foram gravadas.'); }
+    return next;
+  }
+  return { collection,save,update };
 }

@@ -1,0 +1,53 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createClientService} from '../src/modules/clientes/clientService.js';
+import {createProcedureService} from '../src/modules/extrajudicial/procedureService.js';
+import {createJudicialService} from '../src/modules/judicial/judicialService.js';
+import {blankCase,queryCases} from '../src/modules/judicial/judicialModel.js';
+
+test('renderização Judicial: tabela, Pasta, estados, fichas, vínculos, encaminhamento e indicadores', {timeout:180000},async()=>{
+  const server=await createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});
+  try{
+    const {default:Page}=await server.ssrLoadModule('/src/modules/judicial/JudicialPage.jsx');
+    const {default:Table}=await server.ssrLoadModule('/src/modules/judicial/components/CaseTable.jsx');
+    const {CaseFacts,CaseOrigin,CaseTimeline,CaseSchedule}=await server.ssrLoadModule('/src/modules/judicial/components/CaseSections.jsx');
+    const {default:RecordForm}=await server.ssrLoadModule('/src/modules/judicial/components/CaseRecordForm.jsx');
+    const {default:Handoff}=await server.ssrLoadModule('/src/modules/judicial/components/JudicialHandoff.jsx');
+    const {default:ClientCases}=await server.ssrLoadModule('/src/modules/clientes/components/ClientCases.jsx');
+    const {default:ProcedureJudicial}=await server.ssrLoadModule('/src/modules/extrajudicial/components/ProcedureJudicial.jsx');
+    const {default:Dashboard}=await server.ssrLoadModule('/src/pages/Dashboard.jsx');
+    const {default:mock}=await server.ssrLoadModule('/src/data/mockData.js');
+    const {AppContext}=await server.ssrLoadModule('/src/contexts/AppContext.js');
+    const {AuthContext}=await server.ssrLoadModule('/src/contexts/AuthContext.js');
+    const data=new Map();const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+    const clientsService=createClientService(()=>storage);const procService=createProcedureService(()=>clientsService.list(),()=>storage);
+    const service=createJudicialService(()=>clientsService.list(),()=>procService.list(),()=>storage);
+    const clients=clientsService.list();const procedures=procService.list();
+    const forwarded=service.forward(procedures[0].id,{confirmed:true,motivo:'Encaminhamento fictício para teste',revision:procedures[0].revision},'Operador fictício');
+    for(let i=0;i<6;i++)service.save({...blankCase(),clienteId:clients[i].id,assunto:`Demanda fictícia ${i}`,tribunal:'Tribunal demonstrativo'},'Operador fictício');
+    const cases=service.list();const selected=cases.find(item=>item.id===forwarded.caseId);
+    const context={clients,procedures:forwarded.procedures,cases,clientsLoading:false,clientsError:'',proceduresLoading:false,proceduresError:'',casesLoading:false,casesError:'',data:{...mock,clientes:clients,extrajudicial:forwarded.procedures,judicial:cases}};
+    const render=(Component,props={},values=context)=>renderToStaticMarkup(React.createElement(AuthContext.Provider,{value:{user:{nome:'Operador fictício'}}},React.createElement(AppContext.Provider,{value:values},React.createElement(Component,props))));
+    const raw=storage.getItem('auvel.clientes.demo.v1');
+    let html=render(Page);assert.ok(html.includes('Novo processo'));assert.ok(html.includes('Tabela de processos judiciais'));assert.equal((html.match(/<th scope="col"/g)||[]).length,5);assert.equal((html.match(/title="Abrir pasta do processo"/g)||[]).length,7);assert.ok(!html.includes('Kanban'));assert.ok(html.includes('Aguardando numeração'));
+    assert.ok(render(Page,{}, {...context,cases:[]}).includes('Nenhum processo encontrado'));assert.ok(render(Page,{}, {...context,casesLoading:true}).includes('Carregando processos'));assert.ok(render(Page,{}, {...context,casesError:'Falha demonstrativa'}).includes('Tentar novamente'));
+    const sort={key:'id',direction:1};const items=queryCases(cases,clients,{search:''},sort);
+    html=render(Table,{items,sort,page:2,pageSize:5});assert.ok(html.includes('6–7 de 7 processos'));assert.equal((html.match(/<tr>/g)||[]).length,3);
+    assert.ok(render(CaseFacts,{judicialCase:selected,client:clients[0]}).includes('Registro OAB'));
+    html=render(CaseOrigin,{judicialCase:selected,procedure:forwarded.procedures[0]});assert.ok(html.includes('Histórico extrajudicial preservado'));assert.ok(html.includes('Encaminhamento fictício para teste'));assert.ok(html.includes('Abrir pasta extrajudicial'));
+    assert.ok(render(CaseOrigin,{judicialCase:cases.find(item=>!item.origem)}).includes('Cadastro direto no Judicial'));
+    html=render(CaseTimeline,{records:[{id:'late',data:'2026-01-20',descricao:'Posterior',responsavel:'Equipe'},{id:'early',data:'2026-01-05',descricao:'Anterior',responsavel:'Equipe'}]});assert.ok(html.indexOf('Posterior')<html.indexOf('Anterior'));
+    assert.ok(render(CaseSchedule,{kind:'deadline',referenceDate:'2026-01-20',records:[{id:'p',tipo:'Interno',data:'2026-01-10',descricao:'Prazo fictício',status:'Aberto',responsavel:'Equipe'}]}).includes('Prazo vencido'));
+    for(const kind of ['movement','deadline','event'])assert.ok(render(RecordForm,{kind,judicialCase:selected}).includes('Salvar registro'));
+    html=render(Handoff,{procedure:procedures[0]});assert.ok(html.includes('Confirmo a criação'));assert.ok(html.includes('Confirmar e criar processo'));assert.ok(html.includes('disabled=""'));
+    html=render(ClientCases,{clientId:clients[0].id});assert.ok(html.includes(selected.id));assert.ok(!html.includes(cases.find(item=>item.clienteId===clients[1].id).id));
+    assert.ok(render(ProcedureJudicial,{procedure:forwarded.procedures.find(item=>item.id===procedures[0].id)}).includes('Abrir pasta do processo'));
+    assert.ok(render(Dashboard).includes('7 ativos'));
+    assert.equal(storage.getItem('auvel.clientes.demo.v1'),raw);
+    const archived=service.move(selected.id,'Arquivado','Teste',selected.revision);
+    assert.ok(render(Dashboard,{}, {...context,data:{...context.data,judicial:archived}}).includes('6 ativos'));
+  }finally{await server.close();}
+});

@@ -20,5 +20,5 @@ export default function useProcedures() {
     return () => { active = false;window.removeEventListener('storage',sync); };
   },[reloadProcedures]);
   const act = (method,...args) => { const values = procedureService[method](...args); setProcedures(values); setError(''); return values; };
-  return { procedures,proceduresLoading,proceduresError,reloadProcedures,saveProcedure:(...args)=>act('save',...args),moveProcedure:(...args)=>act('move',...args),addProcedureMovement:(...args)=>act('addMovement',...args),addProcedurePending:(...args)=>act('addPending',...args),toggleProcedurePending:(...args)=>act('togglePending',...args),prepareProcedureJudicial:(...args)=>act('prepareJudicial',...args) };
+  return { procedures,proceduresLoading,proceduresError,reloadProcedures,replaceProcedures:setProcedures,saveProcedure:(...args)=>act('save',...args),moveProcedure:(...args)=>act('move',...args),addProcedureMovement:(...args)=>act('addMovement',...args),addProcedurePending:(...args)=>act('addPending',...args),toggleProcedurePending:(...args)=>act('togglePending',...args),prepareProcedureJudicial:(...args)=>act('prepareJudicial',...args) };
 }

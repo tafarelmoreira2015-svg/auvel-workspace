@@ -4,9 +4,12 @@ import mockData from '../data/mockData.js';
 import { clientService } from '../modules/clientes/clientService.js';
 import { clientEvolution } from '../modules/clientes/clientModel.js';
 import useProcedures from './useProcedures.js';
+import useJudicialCases from './useJudicialCases.js';
+import { judicialService } from '../modules/judicial/judicialService.js';
 
 export default function AppProvider({ children }) {
   const procedureState = useProcedures();
+  const judicialState = useJudicialCases();
   const [data, setData] = useState(mockData);
   const [clients, setClients] = useState([]);
   const [clientsLoading, setClientsLoading] = useState(true);
@@ -29,6 +32,11 @@ export default function AppProvider({ children }) {
   const saveClient = (values, actor, clientId) => setClients(clientService.save(values, actor, clientId));
   const changeClientStatus = (clientId, status, actor) => setClients(clientService.changeStatus(clientId, status, actor));
   const advanceClient = (clientId, stage, actor) => setClients(clientService.advance(clientId, stage, actor));
-  const dashboardData = useMemo(() => ({ ...data, clientes:clients, extrajudicial:procedureState.procedures, evolucaoClientes:clientEvolution(clients) }), [data,clients,procedureState.procedures]);
-  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient, ...procedureState }}>{children}</AppContext.Provider>;
+  const forwardProcedure = (...args) => {
+    const result=judicialService.forward(...args);
+    judicialState.replaceCases(result.cases);procedureState.replaceProcedures(result.procedures);
+    return result.caseId;
+  };
+  const dashboardData = useMemo(() => ({ ...data, clientes:clients, extrajudicial:procedureState.procedures, judicial:judicialState.cases, evolucaoClientes:clientEvolution(clients) }), [data,clients,procedureState.procedures,judicialState.cases]);
+  return <AppContext.Provider value={{ data: dashboardData, setData, clients, clientsLoading, clientsError, reloadClients, saveClient, changeClientStatus, advanceClient, ...procedureState, ...judicialState, forwardProcedure }}>{children}</AppContext.Provider>;
 }

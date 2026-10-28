@@ -29,7 +29,7 @@ export function createProcedureService(getClients = () => clientService.list(), 
     const result = items.map(item => item.id === id ? {...updated,updatedAt:now(),revision:uuid(),historico:[...current.historico,history(typeof description === 'function' ? description(current,updated) : description,actor)]} : item);
     storage.save('procedures',result); return result;
   }
-  const stageFields = (current,stage) => ({...current,etapa:stage,encerramento:stage === 'Concluído' ? current.encerramento || today() : '',preparacaoJudicial:current.preparacaoJudicial && stage !== 'Preparação para judicialização' ? {...current.preparacaoJudicial,status:'Preparação suspensa'} : current.preparacaoJudicial});
+  const stageFields = (current,stage) => ({...current,etapa:stage,encerramento:stage === 'Concluído' ? current.encerramento || today() : '',preparacaoJudicial:!current.judicialId && current.preparacaoJudicial && stage !== 'Preparação para judicialização' ? {...current.preparacaoJudicial,status:'Preparação suspensa'} : current.preparacaoJudicial});
   function save(values,actor,id) {
     const clients = getClients();
     const errors = validateProcedure(values,clients);
@@ -80,7 +80,10 @@ export function createProcedureService(getClients = () => clientService.list(), 
   }
   function prepareJudicial(id,motivo,actor,revision) {
     if (!motivo.trim()) throw new DemoError('Informe o motivo da preparação.',{motivo:'Motivo obrigatório.'});
-    return mutate(id,actor,`Pronto para judicialização. Motivo: ${motivo.trim()}. Nenhum processo judicial foi criado.`,item => ({...stageFields(item,'Preparação para judicialização'),preparacaoJudicial:{status:'Pronto para judicialização',data:now(),motivo:motivo.trim(),responsavel:actor,clienteId:item.clienteId}}),revision);
+    return mutate(id,actor,`Pronto para judicialização. Motivo: ${motivo.trim()}. Nenhum processo judicial foi criado.`,item => {
+      if(item.judicialId)throw new DemoError('Este procedimento já foi encaminhado. Consulte a pasta judicial vinculada.');
+      return {...stageFields(item,'Preparação para judicialização'),preparacaoJudicial:{status:'Pronto para judicialização',data:now(),motivo:motivo.trim(),responsavel:actor,clienteId:item.clienteId}};
+    },revision);
   }
   return {list,save,move,addMovement,addPending,togglePending,prepareJudicial};
 }

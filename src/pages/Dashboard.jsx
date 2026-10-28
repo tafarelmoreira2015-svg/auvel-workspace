@@ -5,8 +5,8 @@ import { AppContext } from '../contexts/AppContext.js';
 import Card from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 
-const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedure }) => {
-  const { data, clientsLoading, clientsError, proceduresLoading, proceduresError } = useContext(AppContext);
+const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedure, onOpenCases, onNewCase }) => {
+  const { data, clientsLoading, clientsError, proceduresLoading, proceduresError, casesLoading, casesError } = useContext(AppContext);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 
@@ -51,11 +51,11 @@ const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedur
             <div className="p-2 bg-[#F8F7F4] rounded-lg group-hover:bg-[#B95C59]/10 transition-colors">
               <Scale size={20} className="text-[#B95C59]" />
             </div>
-            <span className="text-xs font-medium text-[#737373] bg-[#F8F7F4] px-2 py-1 rounded-full">Em andamento</span>
+            <button type="button" onClick={onOpenCases} className="text-xs font-medium text-[#737373] bg-[#F8F7F4] px-2 py-1 rounded-full">{casesLoading?'Carregando…':casesError?'Indisponível':`${data.judicial.filter(item=>item.etapa!=='Arquivado').length} ativos`}</button>
           </div>
           <div>
             <h3 className="text-[#737373] text-sm font-medium mb-1">Judicial</h3>
-            <p className="text-3xl font-semibold text-[#171717]">{data.judicial.length}</p>
+            <p className="text-3xl font-semibold text-[#171717]">{casesLoading||casesError?'—':data.judicial.length}</p>
           </div>
         </Card>
 
@@ -160,7 +160,7 @@ const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedur
               { label: 'Novo Judicial', icon: Scale, color: 'text-[#B95C59]', bg: 'bg-[#B95C59]/10' },
               { label: 'Nova Homologação', icon: Briefcase, color: 'text-[#242424]', bg: 'bg-[#242424]/10' },
             ].map((action, idx) => (
-              <button key={idx} onClick={idx === 0 ? onNewClient : idx === 1 ? onNewProcedure : undefined} className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl border border-[#E8E7E3] hover:border-transparent hover:shadow-md transition-all bg-white group">
+              <button key={idx} onClick={idx === 0 ? onNewClient : idx === 1 ? onNewProcedure : idx === 2 ? onNewCase : undefined} className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl border border-[#E8E7E3] hover:border-transparent hover:shadow-md transition-all bg-white group">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center ${action.bg} group-hover:scale-110 transition-transform`}>
                   <action.icon size={24} className={action.color} />
                 </div>
