@@ -32,5 +32,5 @@ export function createDemoStorage(getStorage = () => window.localStorage) {
     try { getStorage().setItem(DEMO_STORAGE_KEY, JSON.stringify(next)); } catch { throw new DemoError('Não foi possível salvar no navegador. Verifique a permissão e o espaço de armazenamento; as alterações não foram gravadas.'); }
     return next;
   }
-  return { collection,save,update };
+  return { collection,save,update,snapshot:load };
 }

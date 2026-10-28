@@ -1,3 +1,4 @@
+import RelatedActivities from '../../agenda/components/RelatedActivities.jsx';
 import { useContext, useEffect, useState } from 'react';
 import { ArrowRight, Check, ExternalLink, Pencil, Plus, RotateCcw } from 'lucide-react';
 import { AppContext } from '../../../contexts/AppContext.js';
@@ -10,8 +11,8 @@ import { Deadline } from './ProcedureBoards.jsx';
 import ProcedureRecordForm from './ProcedureRecordForm.jsx';
 import ProcedureJudicial from './ProcedureJudicial.jsx';
 
-const tabs=['Visão geral','Dados administrativos','Movimentações','Pendências','Histórico','Judicial'];
-export default function ProcedureDetails({procedure,onClose,onEdit,onOpenClient,onOpenCase,onNotice,onUnsavedChange}) {
+const tabs=['Visão geral','Dados administrativos','Movimentações','Pendências','Histórico','Judicial','Agenda'];
+export default function ProcedureDetails({procedure,onClose,onEdit,onOpenClient,onOpenCase,onNotice,onOpenAgenda,onUnsavedChange}) {
   const {clients,moveProcedure,toggleProcedurePending}=useContext(AppContext);const {user}=useContext(AuthContext);
   const [tab,setTab]=useState('Visão geral');const [formKind,setFormKind]=useState(null);const [dirty,setDirty]=useState(false);const [error,setError]=useState('');
   const client=clients.find(item=>item.id===procedure.clienteId);
@@ -35,6 +36,7 @@ export default function ProcedureDetails({procedure,onClose,onEdit,onOpenClient,
       {tab==='Pendências'&&<><div className="flex items-center justify-between gap-3 mb-6"><h4 className="text-sm font-semibold">Controle de pendências</h4><Button variant="secondary" icon={Plus} onClick={()=>setFormKind('pending')}>Adicionar pendência</Button></div>{formKind==='pending'&&<ProcedureRecordForm kind="pending" procedure={procedure} onDirtyChange={setDirty} onClose={()=>setFormKind(null)} onSaved={onNotice}/>}<div className="space-y-3">{procedure.pendencias.map(item=><div className="ext-pending" key={item.id}><div className="min-w-0 flex-1"><p className={`text-sm break-words ${item.concluida?'line-through text-[#92928a]':''}`}>{item.descricao}</p><div className="mt-2"><Deadline date={item.prazo} completed={item.concluida}/></div></div><button className="client-icon" aria-label={`${item.concluida?'Reabrir':'Concluir'} pendência: ${item.descricao}`} onClick={()=>act(()=>toggleProcedurePending(procedure.id,item.id,user.nome,procedure.revision))}>{item.concluida?<RotateCcw size={17}/>:<Check size={18}/>}</button></div>)}</div>{!procedure.pendencias.length&&<p className="ext-empty-note">Nenhuma pendência registrada.</p>}</>}
       {tab==='Histórico'&&<ol className="client-timeline">{[...procedure.historico].reverse().map(item=><li key={item.id}><p className="text-sm font-medium break-words">{item.descricao}</p><p className="text-xs text-[#737373] mt-2">{new Date(item.data).toLocaleString('pt-BR')} · {item.autor}</p></li>)}</ol>}
       {tab==='Judicial'&&<ProcedureJudicial procedure={procedure} formKind={formKind} onStart={prepare} onClose={()=>setFormKind(null)} onDirtyChange={setDirty} onSaved={onNotice} onOpenCase={onOpenCase}/>}
+      {tab==='Agenda'&&<RelatedActivities clienteId={procedure.clienteId} vinculoTipo="extrajudicial" vinculoId={procedure.id} onDirtyChange={setDirty} onOpenAgenda={onOpenAgenda}/>}
     </div>
   </FloatingWindow>;
 }

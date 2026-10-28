@@ -1,3 +1,4 @@
+import RelatedActivities from '../../agenda/components/RelatedActivities.jsx';
 import {useContext,useEffect,useState} from 'react';
 import {ExternalLink,Pencil,Plus} from 'lucide-react';
 import {AppContext} from '../../../contexts/AppContext.js';
@@ -10,8 +11,8 @@ import NegotiationForm from './NegotiationForm.jsx';
 import AgreementForm from './AgreementForm.jsx';
 import {AgreementSummary,FinancialSummary,NegotiationTimeline,ProposalList} from './HomologationSections.jsx';
 
-const tabs=['Visão geral','Dados financeiros','Negociações','Propostas','Histórico','Documentação'];
-export default function HomologationDetails({record,onClose,onEdit,onOpenClient,onNotice,onUnsavedChange}){
+const tabs=['Visão geral','Dados financeiros','Negociações','Propostas','Histórico','Documentação','Agenda'];
+export default function HomologationDetails({record,onClose,onEdit,onOpenClient,onNotice,onOpenAgenda,onUnsavedChange}){
   const {clients,moveHomologation,changeHomologationProposal}=useContext(AppContext);const {user}=useContext(AuthContext);
   const [tab,setTab]=useState('Visão geral');const [formKind,setFormKind]=useState(null);const [dirty,setDirty]=useState(false);const [error,setError]=useState('');const [referenceDate,setReferenceDate]=useState(today);
   useEffect(()=>{onUnsavedChange?.(dirty);return()=>onUnsavedChange?.(false);},[dirty,onUnsavedChange]);
@@ -34,6 +35,7 @@ export default function HomologationDetails({record,onClose,onEdit,onOpenClient,
       {tab==='Propostas'&&<><div className="flex flex-wrap items-center justify-between gap-3 mb-6"><h4 className="text-sm font-semibold">Histórico de propostas</h4><Button variant="secondary" icon={Plus} onClick={()=>startForm('proposal')}>Nova proposta</Button></div>{formKind==='proposal'&&<NegotiationForm kind="proposal" record={record} onClose={()=>setFormKind(null)} onSaved={onNotice} onDirtyChange={setDirty}/>}<ProposalList record={record} referenceDate={referenceDate} onChangeStatus={(id,status)=>act(()=>changeHomologationProposal(record.id,id,status,user.nome,record.revision))}/><p className="text-xs text-[#737373] mt-5">Aceitar uma proposta registra a negociação, sem confirmar pagamento ou quitação.</p></>}
       {tab==='Histórico'&&<><ol className="client-timeline">{chronological(record.historico).map(entry=><li key={entry.id}><p className="text-sm font-medium break-words">{entry.descricao}</p><p className="text-xs text-[#737373] mt-2">{new Date(entry.data).toLocaleString('pt-BR')} · {entry.autor}</p></li>)}</ol>{record.historicoAcordo.length>0&&<details className="hom-agreement-history"><summary>Versões anteriores do acordo ({record.historicoAcordo.length})</summary>{[...record.historicoAcordo].reverse().map((agreement,index)=><div key={`${agreement.updatedAt}-${index}`}><p className="text-xs text-[#737373] mt-5">Versão registrada em {new Date(agreement.updatedAt).toLocaleString('pt-BR')} · {agreement.autor}</p><AgreementSummary agreement={agreement}/></div>)}</details>}</>}
       {tab==='Documentação'&&<div className="client-future"><span className="client-badge">Integração futura</span><h4 className="text-xl font-semibold mt-5">Documentação</h4><p className="text-sm text-[#737373] mt-3 max-w-md mx-auto">Espaço reservado para a futura integração de documentos. Nenhum arquivo é enviado ou armazenado nesta fase.</p></div>}
+      {tab==='Agenda'&&<RelatedActivities clienteId={record.clienteId} vinculoTipo="homologacao" vinculoId={record.id} onDirtyChange={setDirty} onOpenAgenda={onOpenAgenda}/>}
     </div>
   </FloatingWindow>;
 }

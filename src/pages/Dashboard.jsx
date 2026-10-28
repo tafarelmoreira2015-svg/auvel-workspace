@@ -1,12 +1,12 @@
+import DashboardAgendaWidget from '../modules/agenda/components/DashboardAgendaWidget.jsx';
 import { useContext } from 'react';
-import { Users, FileText, Scale, Briefcase, AlertCircle, Clock, ArrowUpRight } from 'lucide-react';
+import { Users, FileText, Scale, Briefcase } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { AppContext } from '../contexts/AppContext.js';
 import Card from '../components/ui/Card.jsx';
-import Button from '../components/ui/Button.jsx';
 import { homologationStats } from '../modules/homologacao/homologationModel.js';
 
-const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedure, onOpenCases, onNewCase, onOpenHomologations, onNewHomologation }) => {
+const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedure, onOpenCases, onNewCase, onOpenHomologations, onNewHomologation, onOpenAgenda }) => {
   const { data, clientsLoading, clientsError, proceduresLoading, proceduresError, casesLoading, casesError, homologationsLoading, homologationsError } = useContext(AppContext);
   const homStats=homologationStats(data.homologacao);
   const hour = new Date().getHours();
@@ -105,32 +105,7 @@ const Dashboard = ({ onOpenClients, onNewClient, onOpenProcedures, onNewProcedur
         </Card>
 
         {/* Atenção Necessária */}
-        <Card className="col-span-1 flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-semibold text-[#171717]">Atenção Necessária</h3>
-            <span className="bg-[#B95C59]/10 text-[#B95C59] text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1">
-              <AlertCircle size={12} /> {data.tarefas.filter(t => t.urgencia === 'alta').length} críticas
-            </span>
-          </div>
-          <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-3">
-            {data.tarefas.map(tarefa => (
-              <div key={tarefa.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-[#F8F7F4] transition-colors border border-transparent hover:border-[#E8E7E3] cursor-pointer">
-                <div className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${tarefa.urgencia === 'alta' ? 'bg-[#B95C59]' : tarefa.urgencia === 'media' ? 'bg-[#B78A48]' : 'bg-[#547C68]'}`} />
-                <div>
-                  <p className="text-sm font-medium text-[#171717] leading-tight mb-1">{tarefa.titulo}</p>
-                  <div className="flex items-center gap-2 text-xs text-[#737373]">
-                    <span className="flex items-center gap-1"><Clock size={12}/> {tarefa.data}</span>
-                    <span>•</span>
-                    <span>{tarefa.tipo}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 pt-4 border-t border-[#E8E7E3]">
-            <Button variant="ghost" fullWidth className="text-sm">Ver todas as tarefas <ArrowUpRight size={16}/></Button>
-          </div>
-        </Card>
+        <DashboardAgendaWidget onOpenAgenda={onOpenAgenda}/>
       </div>
 
       {/* Gráfico Produtividade & Atalhos */}
